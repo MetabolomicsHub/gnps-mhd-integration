@@ -1,58 +1,24 @@
 import json
 import logging
+import traceback
 from pathlib import Path
 from urllib.parse import quote
 
 import httpx
 import xmltodict
-from mhd_model.model.v0_1.dataset.profiles.base import graph_nodes as mhd_domain
-from mhd_model.shared.model import UnitCvTerm
+
+# from mhd_model.shared.model import UnitCvTerm
 
 logger = logging.getLogger(__name__)
 
 
-def create_cv_term_object(
-    type_: str, accession: str, source: str, name: str
-) -> mhd_domain.CvTermObject:
-    if not source or not accession:
-        return mhd_domain.CvTermObject(type_=type_, name=name)
-
-    return mhd_domain.CvTermObject(
-        type_=type_, accession=accession, source=source, name=name
-    )
-
-
-def create_cv_term_value_object(
-    type_: str,
-    accession: str = "",
-    source: str = "",
-    name: str = "",
-    value: None | str = None,
-    unit: None | UnitCvTerm = None,
-) -> mhd_domain.CvTermValueObject:
-    unit_cv = None
-    if unit:
-        if not source or not accession:
-            unit_cv = UnitCvTerm(name=unit.name) if unit else None
-
-    if not source or not accession:
-        return mhd_domain.CvTermValueObject(
-            type_=type_, name=name, value=value, unit=unit_cv
-        )
-
-    return mhd_domain.CvTermValueObject(
-        type_=type_,
-        accession=accession,
-        source=source,
-        name=name,
-        value=value,
-        unit=unit_cv,
-    )
-
-
 def fetch_massive_metadata_file(
-    massive_study_id: str, cache_root_path: None | str = None
+    massive_study_id: str,
+    cache_root_path: None | str = None,
+    server_url: None | str = None,
 ):
+    if not server_url:
+        server_url = "https://massive.ucsd.edu"
     cache_path = None
     if cache_root_path:
         cache_path = Path(f"{cache_root_path}/{massive_study_id}.params.xml.json")
@@ -63,11 +29,10 @@ def fetch_massive_metadata_file(
                 return json_data
         except Exception as ex:
             logger.error("Error loading from cache. %s", ex)
-            pass
 
     metadata_file_name = "ccms_parameters/params.xml"
     metadata_http_file_url = (
-        "https://massive.ucsd.edu/ProteoSAFe/DownloadResultFile"
+        f"{server_url}/ProteoSAFe/DownloadResultFile"
         f"?file=f.{massive_study_id}%2F{quote(metadata_file_name, safe='')}"
     )
     try:
@@ -94,8 +59,6 @@ def fetch_massive_metadata_file(
         return params_dict
 
     except Exception as e:
-        import traceback
-
         traceback.print_exc()
         logger.error("Error fetching massive metadata file %s: %s", massive_study_id, e)
 
@@ -115,7 +78,6 @@ def fetch_massive_study_summary(
                 return json_data
         except Exception as ex:
             logger.error("Error loading from cache. %s", ex)
-            pass
 
     metadata_http_file_url = "https://massive.ucsd.edu/ProteoSAFe/QueryDatasets"
     params = {
@@ -170,7 +132,6 @@ def fetch_pubmed_summary(
                 return doi, json_data
         except Exception as ex:
             logger.error("Error loading from cache. %s", ex)
-            pass
 
     metadata_http_file_url = (
         "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi"
@@ -203,9 +164,46 @@ def fetch_pubmed_summary(
         return None, None
 
     except Exception as e:
-        import traceback
-
         traceback.print_exc()
         logger.error("Error fetching massive summary %s: %s", massive_study_id, e)
 
     return None
+
+
+# def create_cv_term_object(
+#     type_: str, accession: str, source: str, name: str
+# ) -> mhd_domain.CvTermObject:
+#     if not source or not accession:
+#         return mhd_domain.CvTermObject(type_=type_, name=name)
+
+#     return mhd_domain.CvTermObject(
+#         type_=type_, accession=accession, source=source, name=name
+#     )
+
+
+# def create_cv_term_value_object(
+#     type_: str,
+#     accession: str = "",
+#     source: str = "",
+#     name: str = "",
+#     value: None | str = None,
+#     unit: None | UnitCvTerm = None,
+# ) -> mhd_domain.CvTermValueObject:
+#     unit_cv = None
+#     if unit:
+#         if not source or not accession:
+#             unit_cv = UnitCvTerm(name=unit.name) if unit else None
+
+#     if not source or not accession:
+#         return mhd_domain.CvTermValueObject(
+#             type_=type_, name=name, value=value, unit=unit_cv
+#         )
+
+#     return mhd_domain.CvTermValueObject(
+#         type_=type_,
+#         accession=accession,
+#         source=source,
+#         name=name,
+#         value=value,
+#         unit=unit_cv,
+#     )

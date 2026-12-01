@@ -84,7 +84,7 @@ def create_mhd_file(
             f"{massive_study_id} is converted successfully. Output file: {output_file_path}"
         )
     except Exception as ex:
-        click.echo(f"{massive_study_id} conversion failed. {str(ex)}")
+        click.echo(f"{massive_study_id} conversion failed. {ex}")
 
 
 if __name__ == "__main__":

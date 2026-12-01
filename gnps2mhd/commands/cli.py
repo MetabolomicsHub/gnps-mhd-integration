@@ -1,29 +1,30 @@
 import sys
+import warnings
 from pathlib import Path
 
 import click
+from mhd_model.commands.create.create import create_group
+from mhd_model.commands.mhd_client.mhd_client import mhd_client_group
+from mhd_model.commands.validate.validate import validate_group
 
 from gnps2mhd import __version__
-from gnps2mhd.commands.create import creation_cli
-from gnps2mhd.commands.fetch_gnps_study import fetch_gnps_study
-from gnps2mhd.commands.validate import validation_cli
+from gnps2mhd.commands.convert.convert import convert_group
+from gnps2mhd.commands.download.download import download_group
+
+warnings.filterwarnings("ignore", category=UserWarning)
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(__version__)
 def cli():
-    """GNPS/MassIVE - MHD Integration CLI.
-
-    Use this cli to create MHD model file,
-    convert MHD model file to announcement file,
-    and fetch GNPS/MassIVE params.xml metadata file.
-    """
-    pass
+    """GNPS / MassIVE - MHD Integration CLI with subcommands."""
 
 
-cli.add_command(fetch_gnps_study)
-cli.add_command(creation_cli)
-cli.add_command(validation_cli)
+cli.add_command(convert_group)
+cli.add_command(download_group)
+cli.add_command(mhd_client_group)
+cli.add_command(validate_group)
+cli.add_command(create_group)
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path.cwd()))

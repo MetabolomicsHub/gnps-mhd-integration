@@ -10,8 +10,7 @@ logger = logging.getLogger(__name__)
 
 @click.group(name="create", no_args_is_help=True)
 def creation_cli():
-    """Create MHD model or annoucenment file."""
-    pass
+    """Create MHD model or announcement file."""
 
 
 creation_cli.add_command(create_mhd_file)

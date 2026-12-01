@@ -1,0 +1,101 @@
+import logging
+from pathlib import Path
+
+import click
+from mhd_model.model.definitions import (
+    MHD_MODEL_V1_0_DEFAULT_SCHEMA_NAME,
+    MHD_MODEL_V1_0_LEGACY_PROFILE_NAME,
+)
+
+from gnps2mhd.config import Gnps2MhdConfiguration
+from gnps2mhd.convertor_factory import Gnps2MhdConvertorFactory
+from gnps2mhd.logging_utils import configure_logging
+
+logger = logging.getLogger(__name__)
+
+
+@click.command(name="to-mhd-legacy-file", no_args_is_help=True)
+@click.option(
+    "--massive-study-id",
+    required=True,
+    help="GNPS / MassIVE Study Id.",
+)
+@click.option(
+    "--input-dir",
+    required=True,
+    help="Input directory that contains analysis, metabolites, and files json files.",
+)
+@click.option(
+    "--output-dir",
+    default="outputs",
+    show_default=True,
+    help="Output directory for MHD file",
+)
+@click.option(
+    "--output-filename",
+    default=None,
+    help="MHD filename (e.g., MHD000001.mhd.json, MSV000001.mhd.json)",
+)
+@click.option(
+    "--ontology-lookup-db-path",
+    help="Ontology lookup database path",
+)
+@click.option(
+    "--log-file",
+    default=None,
+    help=("Path to write a conversion log. Defaults to <output-dir>/conversion.log."),
+)
+@click.option(
+    "--verbose",
+    is_flag=True,
+    help="Write DEBUG logs and full exception tracebacks.",
+)
+def convert_to_mhd_legacy_profile_task(
+    massive_study_id: str,
+    input_dir: str,
+    output_dir: str,
+    output_filename: str | None,
+    log_file: str | None,
+    verbose: bool,
+    ontology_lookup_db_path: None | str = None,
+):
+    """Convert a study to the MHD legacy profile."""
+    mhd_identifier = None  # For legacy profile, we don't have a specific MHD ID
+    target_mhd_model_schema_uri = MHD_MODEL_V1_0_DEFAULT_SCHEMA_NAME
+    target_mhd_model_profile_uri = MHD_MODEL_V1_0_LEGACY_PROFILE_NAME
+    repository_name = "GNPS / MassIVE"
+
+    factory = Gnps2MhdConvertorFactory()
+    convertor = factory.get_convertor(
+        target_mhd_model_schema_uri=target_mhd_model_schema_uri,
+        target_mhd_model_profile_uri=target_mhd_model_profile_uri,
+    )
+    mhd_output_root_path = Path(output_dir)
+    mhd_output_root_path.mkdir(exist_ok=True, parents=True)
+    log_file_path = (
+        Path(log_file) if log_file else mhd_output_root_path / "conversion.log"
+    )
+    configure_logging(log_file_path=log_file_path, verbose=verbose)
+    logger.info("Writing conversion log to %s", log_file_path)
+    try:
+        config = Gnps2MhdConfiguration()
+        convertor.convert(
+            repository_name=repository_name,
+            repository_identifier=massive_study_id,
+            mhd_identifier=mhd_identifier,
+            mhd_output_folder_path=mhd_output_root_path,
+            massive_tab_input_folder_path=input_dir,
+            mhd_output_filename=output_filename,
+            config=config,
+            ontology_lookup_db_path=ontology_lookup_db_path,
+        )
+
+        click.echo(f"{massive_study_id} is converted successfully.")
+    except Exception as ex:
+        if verbose:
+            logger.exception("Error converting study %s", massive_study_id)
+        else:
+            logger.error("Error converting study %s: %s", massive_study_id, ex)
+        raise click.ClickException(
+            f"{massive_study_id} conversion failed: {ex!s}"
+        ) from ex

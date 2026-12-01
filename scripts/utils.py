@@ -10,7 +10,4 @@ def setup_basic_logging_config(level: int = logging.INFO):
         stream=sys.stdout,
     )
     logging.getLogger("fake_useragent").setLevel(logging.ERROR)
-    logging.getLogger("mhd_model.model.v0_1.dataset.validation.base").setLevel(
-        logging.WARNING
-    )
     logging.getLogger("httpx").setLevel(logging.ERROR)

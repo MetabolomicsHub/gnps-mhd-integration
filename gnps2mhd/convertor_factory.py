@@ -3,10 +3,12 @@ from mhd_model.model.definitions import (
     MHD_MODEL_V0_1_DEFAULT_SCHEMA_NAME,
     MHD_MODEL_V0_1_LEGACY_PROFILE_NAME,
     MHD_MODEL_V0_1_MS_PROFILE_NAME,
+    MHD_MODEL_V1_0_DEFAULT_SCHEMA_NAME,
+    MHD_MODEL_V1_0_LEGACY_PROFILE_NAME,
+    MHD_MODEL_V1_0_MS_PROFILE_NAME,
 )
 
-from gnps2mhd.v0_1.legacy.convertor import LegacyProfileV01Convertor
-from gnps2mhd.v0_1.ms.convertor import MsProfileV01Convertor
+from gnps2mhd.v1_0.legacy.convertor import LegacyProfileV1_0_Convertor
 
 
 class Gnps2MhdConvertorFactory(BaseMhdConvertorFactory):
@@ -15,17 +17,20 @@ class Gnps2MhdConvertorFactory(BaseMhdConvertorFactory):
         target_mhd_model_schema_uri: str,
         target_mhd_model_profile_uri: str,
     ) -> BaseMhdConvertor:
-        if target_mhd_model_schema_uri == MHD_MODEL_V0_1_DEFAULT_SCHEMA_NAME:
-            if target_mhd_model_profile_uri == MHD_MODEL_V0_1_LEGACY_PROFILE_NAME:
-                return LegacyProfileV01Convertor(
-                    target_mhd_model_schema_uri=target_mhd_model_schema_uri,
-                    target_mhd_model_profile_uri=target_mhd_model_profile_uri,
-                )
-            elif target_mhd_model_profile_uri == MHD_MODEL_V0_1_MS_PROFILE_NAME:
-                return MsProfileV01Convertor(
-                    target_mhd_model_schema_uri=target_mhd_model_schema_uri,
-                    target_mhd_model_profile_uri=target_mhd_model_profile_uri,
-                )
+        if target_mhd_model_schema_uri in (
+            MHD_MODEL_V0_1_DEFAULT_SCHEMA_NAME,
+            MHD_MODEL_V1_0_DEFAULT_SCHEMA_NAME,
+        ):
+            if target_mhd_model_profile_uri in (
+                MHD_MODEL_V0_1_LEGACY_PROFILE_NAME,
+                MHD_MODEL_V1_0_LEGACY_PROFILE_NAME,
+            ):
+                return LegacyProfileV1_0_Convertor()
+            elif target_mhd_model_profile_uri in (
+                MHD_MODEL_V0_1_MS_PROFILE_NAME,
+                MHD_MODEL_V1_0_MS_PROFILE_NAME,
+            ):
+                raise NotImplementedError("MS PROFILE is not supported")
             raise NotImplementedError()
         else:
             raise NotImplementedError()

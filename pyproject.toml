@@ -2,15 +2,16 @@
 name = "gnps-mhd-integration"
 version = "0.0.23"
 description = "GNPS = Metabolomics Hub Integration"
-authors = [{"name" = "GNPS Team", "email" = "gnps-help@gnps.orf"}]
+authors = [{"name" = "GNPS Team", "email" = "gnps-help@gnps.org"}]
 license = "Apache-2.0"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "metapub>=0.7.4",
-    "mhd-model>=0.1.76",
-    "pydantic>=2.11.7",
-    "pydantic-settings>=2.10.1",
+    "beautifulsoup4>=4.15.0",
+    "metapub>=0.7.5",
+    "mhd-model>=1.0.21",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
     "xmltodict>=0.15.1",
 ]
 
@@ -20,12 +21,12 @@ gnps-mhd-cli = "gnps2mhd.commands.cli:cli"
 
 [dependency-groups]
 dev = [
-    "commitizen>=4.8.3",
-    "import-linter>=2.3",
-    "mkdocs-material>=9.5.49",
-    "pre-commit>=4.2.0",
-    "ruff>=0.12.0",
-    "pytest>=8.4.1",
+    "commitizen>=4.20.1",
+    "import-linter>=2.17",
+    "mkdocs-material>=9.8.2",
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.6",
+    "pytest>=9.2.0",
     "pytest-cov>=6.2.1",
 ]
 
@@ -38,6 +39,7 @@ tag_format = "v$major.$minor.$patch"
 version_files = [
     "pyproject.toml:version",
     "gnps2mhd/__init__.py:__version__",
+    "README.md:gnps-mhd-cli, version",
 ]
 bump_message = "bump: version $current_version -> $new_version"
 update_changelog_on_bump = true
@@ -63,7 +65,7 @@ gnps2mhd = ["**/*.json"]
 
 [tool.ruff.lint]
 extend-select = ["E4", "E7", "E9", "F", "I", "G", "SLF", "PTH", "Q", "T"]
-ignore = [ "ANN401"]
+ignore = [ "ANN401", "BLE001", ]
 
 fixable = ["ALL"]
 
