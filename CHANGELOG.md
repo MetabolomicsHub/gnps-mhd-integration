@@ -1,3 +1,9 @@
+## v0.1.1 (2026-12-02)
+
+### Fix
+
+- missing massive server default configuration
+
 ## v0.1.0 (2026-12-01)
 
 ### Feat
