@@ -826,10 +826,10 @@ dev = [
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "metapub", specifier = ">=0.7.5" },
-    { name = "mhd-model", specifier = ">=1.0.21" },
+    { name = "mhd-model", specifier = ">=1.0.22" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.3" },
-    { name = "xmltodict", specifier = ">=0.15.1" },
+    { name = "xmltodict", specifier = ">=1.0.5" },
 ]
 
 [package.metadata.requires-dev]
@@ -1674,7 +1674,7 @@ wheels = [
 
 [[package]]
 name = "mhd-model"
-version = "1.0.21"
+version = "1.0.22"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bioregistry" },
@@ -1694,9 +1694,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "reachable" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/72/9e/7e184b16d3557af44307f0639e3297b631fb2aee522a6eb635b96cc48475/mhd_model-1.0.21.tar.gz", hash = "sha256:7c9fb5e70756a1cbe8b60cf184ee68970bc551d9dfb9abb68bae1c85ab4bdf6b", size = 205196, upload-time = "2026-11-24T11:51:33.385Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4e/4d/a520db6ed67202686f20b00cb64fbbe22d9f1873f1176d125004d409d28c/mhd_model-1.0.22.tar.gz", hash = "sha256:807672a56f36b244af75d0e98e7544574ec4a87c5e24adb66807deae0c4e7a17", size = 201056, upload-time = "2026-12-02T06:36:33.928Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c5/36/0ba73eb33d193e6f4281ec222aa2b87b6ae753328f7fe9331828deefb621/mhd_model-1.0.21-py3-none-any.whl", hash = "sha256:9889bbdbeacd7908e543884a6fe41ccaaedc1ab1f70d941d4bd92cfc10402822", size = 249879, upload-time = "2026-11-24T11:51:32.018Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/e5/b245b4f389fd64190fc0851306b5e815a1a6b17896cda3ac7065244d7c87/mhd_model-1.0.22-py3-none-any.whl", hash = "sha256:da568451cd0b42a32ba05557f4a3961cba0c77d9e879ac8b3a004b86dd01c8c8", size = 246020, upload-time = "2026-12-02T06:36:32.67Z" },
 ]
 
 [[package]]
@@ -2949,11 +2949,11 @@ wheels = [
 
 [[package]]
 name = "xmltodict"
-version = "1.0.4"
+version = "1.0.5"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/19/70/80f3b7c10d2630aa66414bf23d210386700aa390547278c789afa994fd7e/xmltodict-1.0.4.tar.gz", hash = "sha256:6d94c9f834dd9e44514162799d344d815a3a4faec913717a9ecbfa5be1bb8e61", size = 26124, upload-time = "2026-02-22T02:21:22.074Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/86/6a/57bc16c832df331a7dd87d2bbd27ef177237fe09a47e1c73824fd05e9095/xmltodict-1.0.5.tar.gz", hash = "sha256:e5f147e905b9566c4b13d7e2fac0c86bf5d53e052103861488c3f19c561ccd08", size = 29292, upload-time = "2026-12-02T07:16:41.304Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/34/98a2f52245f4d47be93b580dae5f9861ef58977d73a79eb47c58f1ad1f3a/xmltodict-1.0.4-py3-none-any.whl", hash = "sha256:a4a00d300b0e1c59fc2bfccb53d7b2e88c32f200df138a0dd2229f842497026a", size = 13580, upload-time = "2026-02-22T02:21:21.039Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/47/9b98185e95cc80345075498294ea77b65f7650521e71448b5c538b7810a7/xmltodict-1.0.5-py3-none-any.whl", hash = "sha256:d6d5bf02920d0ccb2ad94d5649fd93a4d2e121cb75cc2a03b5debd4091a80223", size = 13862, upload-time = "2026-12-02T07:16:39.933Z" },
 ]
 
 [[package]]

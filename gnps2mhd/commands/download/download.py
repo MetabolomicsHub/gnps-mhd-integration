@@ -8,6 +8,7 @@ from gnps2mhd.commands.download.download_announcement_file import (
 )
 from gnps2mhd.commands.download.download_mhd_file import download_mhd_file_task
 from gnps2mhd.commands.download.download_mhd_input import download_mhd_input_task
+from gnps2mhd.config import Gnps2MhdConfiguration
 
 
 @click.group(name="download", context_settings={"help_option_names": ["-h", "--help"]})
@@ -37,16 +38,16 @@ def download_group(ctx, username, password, massive_server_url):
         username = os.environ.get("MASSIVE_REST_API_USERNAME", None)
     if not password:
         password = os.environ.get("MASSIVE_REST_API_PASSWORD", None)
-
+    gnps2mhd_config = Gnps2MhdConfiguration()
     if not massive_server_url:
         massive_server_url = os.environ.get("MASSIVE_REST_API_SERVER_URL", None)
         if not massive_server_url:
-            massive_server_url = "https://massive.ucsd.edu"
+            massive_server_url = gnps2mhd_config.default_massive_server_base_url
             click.echo(
                 f"massive-server-url is not defined. '{massive_server_url}' will be used."
             )
-    ctx.obj["username"] = username
-    ctx.obj["password"] = password
+    ctx.obj["username"] = username or gnps2mhd_config.default_massive_server_username
+    ctx.obj["password"] = password or gnps2mhd_config.default_massive_server_password
     ctx.obj["massive_server_url"] = massive_server_url
 
 

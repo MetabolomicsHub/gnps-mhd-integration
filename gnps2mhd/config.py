@@ -14,5 +14,9 @@ class Gnps2MhdConfiguration(BaseModel):
     )
     default_dataset_license: str = "CC0 1.0 Universal"
 
+    default_massive_server_base_url: str = "https://massive.ucsd.edu"
+    default_massive_server_username: str = ""
+    default_massive_server_password: str = ""
+
 
 gnps2mhd_config = Gnps2MhdConfiguration()
