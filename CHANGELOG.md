@@ -1,3 +1,9 @@
+## v0.1.2 (2026-12-04)
+
+### Fix
+
+- make legacy conversion use downloaded inputs, configured server and UTC dates
+
 ## v0.1.1 (2026-12-02)
 
 ### Fix
