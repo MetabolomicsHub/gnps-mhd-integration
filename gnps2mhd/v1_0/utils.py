@@ -66,7 +66,9 @@ def fetch_massive_metadata_file(
 
 
 def fetch_massive_study_summary(
-    massive_study_id: str, cache_root_path: None | str = None
+    massive_study_id: str,
+    cache_root_path: None | str = None,
+    server_url: None | str = None,
 ):
     cache_path = None
     if cache_root_path:
@@ -79,7 +81,9 @@ def fetch_massive_study_summary(
         except Exception as ex:
             logger.error("Error loading from cache. %s", ex)
 
-    metadata_http_file_url = "https://massive.ucsd.edu/ProteoSAFe/QueryDatasets"
+    if not server_url:
+        server_url = "https://massive.ucsd.edu"
+    metadata_http_file_url = f"{server_url.rstrip('/')}/ProteoSAFe/QueryDatasets"
     params = {
         "pageSize": 1,
         "offset": 0,
@@ -109,6 +113,24 @@ def fetch_massive_study_summary(
         logger.error("Error fetching massive summary %s: %s", massive_study_id, e)
 
     return None
+
+
+def get_summary_publications(summary: None | dict) -> list[tuple[str, str]]:
+    """Return (title, pubmed_id) for each summary publication used by conversion.
+
+    Publications with a title shorter than 10 characters are ignored. The
+    pubmed id is normalized (lower case "pmid:" prefix removed).
+    """
+    result = []
+    for publication in (summary or {}).get("publications", []) or []:
+        title = publication.get("title", "") or ""
+        if len(title) < 10:
+            continue
+        pubmed_id = (
+            (publication.get("pmid", "") or "").lower().replace("pmid:", "").strip()
+        )
+        result.append((title, pubmed_id))
+    return result
 
 
 def fetch_pubmed_summary(
@@ -165,9 +187,9 @@ def fetch_pubmed_summary(
 
     except Exception as e:
         traceback.print_exc()
-        logger.error("Error fetching massive summary %s: %s", massive_study_id, e)
+        logger.error("Error fetching pubmed summary %s: %s", massive_study_id, e)
 
-    return None
+    return None, None
 
 
 # def create_cv_term_object(

@@ -41,6 +41,11 @@ logger = logging.getLogger(__name__)
     help="Ontology lookup database path",
 )
 @click.option(
+    "--massive-server-url",
+    default=None,
+    help="MassIVE server base URL. Defaults to https://massive.ucsd.edu if not set.",
+)
+@click.option(
     "--log-file",
     default=None,
     help=("Path to write a conversion log. Defaults to <output-dir>/conversion.log."),
@@ -58,6 +63,7 @@ def convert_to_mhd_legacy_profile_task(
     log_file: str | None,
     verbose: bool,
     ontology_lookup_db_path: None | str = None,
+    massive_server_url: None | str = None,
 ):
     """Convert a study to the MHD legacy profile."""
     mhd_identifier = None  # For legacy profile, we don't have a specific MHD ID
@@ -78,13 +84,17 @@ def convert_to_mhd_legacy_profile_task(
     configure_logging(log_file_path=log_file_path, verbose=verbose)
     logger.info("Writing conversion log to %s", log_file_path)
     try:
-        config = Gnps2MhdConfiguration()
+        config = (
+            Gnps2MhdConfiguration(default_massive_server_base_url=massive_server_url)
+            if massive_server_url
+            else Gnps2MhdConfiguration()
+        )
         convertor.convert(
             repository_name=repository_name,
             repository_identifier=massive_study_id,
             mhd_identifier=mhd_identifier,
             mhd_output_folder_path=mhd_output_root_path,
-            massive_tab_input_folder_path=input_dir,
+            massive_input_folder_path=input_dir,
             mhd_output_filename=output_filename,
             config=config,
             ontology_lookup_db_path=ontology_lookup_db_path,
