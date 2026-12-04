@@ -47,9 +47,38 @@ from gnps2mhd.v1_0.utils import (
     fetch_massive_metadata_file,
     fetch_massive_study_summary,
     fetch_pubmed_summary,
+    get_summary_publications,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def derive_massive_dates(
+    summary: dict[str, Any],
+) -> tuple[datetime.datetime | None, datetime.datetime | None]:
+    """Derive (submission_date, public_release_date) from a MassIVE summary.
+
+    The submission date is ``createdMillis`` (ms since epoch) as a timezone-aware
+    UTC datetime. The public release date is the same value only when
+    ``privacy`` is "Public" (case-insensitive); otherwise None. Invalid or
+    missing ``createdMillis`` yields (None, None).
+    """
+    created_ms = (summary or {}).get("createdMillis")
+    try:
+        submission_date = datetime.datetime.fromtimestamp(
+            float(created_ms) / 1000, tz=datetime.UTC
+        )
+    except (TypeError, ValueError, OverflowError, OSError):
+        logger.warning(
+            "Created time ms is not valid: %s. "
+            "Submission and public release dates will not be defined.",
+            created_ms,
+        )
+        return None, None
+    privacy = summary.get("privacy")
+    is_public = isinstance(privacy, str) and privacy.strip().lower() == "public"
+    return submission_date, submission_date if is_public else None
+
 
 T = TypeVar("T", bound=MhDatasetBaseProfile_v1_0)
 
@@ -168,10 +197,27 @@ class MhdDatasetBuilder_v1_0[T: MhDatasetBaseProfile_v1_0]:
 
         massive_data: dict[Literal["params", "summary"], Any] = {}
         massive_data["params"] = fetch_massive_metadata_file(
-            massive_study_id, cache_root_path=massive_input_folder_path
+            massive_study_id,
+            cache_root_path=massive_input_folder_path,
+            server_url=config.default_massive_server_base_url,
         )
+        if (
+            massive_input_folder_path
+            and not (
+                massive_input_folder_path / f"{massive_study_id}.summary.json"
+            ).exists()
+        ):
+            logger.warning(
+                "%s.summary.json not found in input folder %s. "
+                "Fetching study summary from the network. Run "
+                "'download mhd-converter-input' first for offline conversion.",
+                massive_study_id,
+                massive_input_folder_path,
+            )
         massive_data["summary"] = fetch_massive_study_summary(
-            massive_study_id, cache_root_path=massive_input_folder_path
+            massive_study_id,
+            cache_root_path=massive_input_folder_path,
+            server_url=config.default_massive_server_base_url,
         )
         params = massive_data["params"]
         summary = massive_data["summary"]
@@ -329,13 +375,22 @@ class MhdDatasetBuilder_v1_0[T: MhDatasetBaseProfile_v1_0]:
         if publications:
             pending_publication = None
             publication_list = set()
-            for publication in publications:
-                pub_title = publication.get("title", "") or ""
-                if len(pub_title) < 10:
-                    continue
-                pubmed_id = (
-                    publication.get("pmid", "").lower().replace("pmid:", "").strip()
-                )
+            for pub_title, pubmed_id in get_summary_publications(summary):
+                input_folder = build_context.massive_input_folder_path
+                if (
+                    input_folder
+                    and not (
+                        Path(input_folder)
+                        / f"{massive_study_id}_pubmed_{pubmed_id}.json"
+                    ).exists()
+                ):
+                    logger.warning(
+                        "PubMed summary %s_pubmed_%s.json not found in input "
+                        "folder %s. Fetching it from the network.",
+                        massive_study_id,
+                        pubmed_id,
+                        input_folder,
+                    )
                 doi, pubmed_json = fetch_pubmed_summary(
                     massive_study_id, pubmed_id, build_context.massive_input_folder_path
                 )
@@ -436,44 +491,12 @@ class MhdDatasetBuilder_v1_0[T: MhDatasetBaseProfile_v1_0]:
                 f"Study error is not defined or does not match input. Input: {study_id} {massive_study_id}"
             )
 
-        repository_revision = massive_data.get("VERSION") or None
-        if repository_revision:
-            try:
-                repository_revision = int(repository_revision) or None
-            except Exception as ex:
-                logger.warning(
-                    "Version information is not valid %s: %s", repository_revision, ex
-                )
-        revision_date = massive_data.get("VERSION_DATE") or None
-        if revision_date:
-            try:
-                revision_date = datetime.datetime.fromisoformat(revision_date) or None
-            except Exception as ex:
-                logger.warning(
-                    "Version date information is not valid %s: %s", revision_date, ex
-                )
-                revision_date = None
-
-        release_date = massive_data.get("RELEASE_DATE") or None
-        if release_date:
-            try:
-                release_date = datetime.datetime.fromisoformat(release_date) or None
-            except Exception:
-                logger.warning("Release date information is not valid %s", release_date)
-                release_date = None
-        submission_date = massive_data.get("SUBMISSION_DATE") or None
-        if submission_date:
-            try:
-                submission_date = (
-                    datetime.datetime.fromisoformat(submission_date) or None
-                )
-            except Exception:
-                logger.warning(
-                    "Submission date information is not valid %s", submission_date
-                )
-                submission_date = None
-        if repository_revision == 1 and not revision_date:
-            revision_date = release_date
+        submission_date, release_date = derive_massive_dates(
+            massive_data.get("summary") or {}
+        )
+        # MassIVE summaries carry no revision information.
+        repository_revision = None
+        revision_date = release_date
         mhd_id = mhd_id if mhd_id and mhd_id.startswith("MHD") else None
         identifier = mhd_id or massive_study_id
         target_mhd_model_profile_uri = (
@@ -1353,19 +1376,7 @@ class MhdDatasetBuilder_v1_0[T: MhDatasetBaseProfile_v1_0]:
         # Submission and public release date values
         #####################################################################################
 
-        created_ms_str = massive_data.get("summary", {}).get("createdMillis")
-
-        try:
-            submission_date = datetime.datetime.fromtimestamp(
-                float(created_ms_str) / 1000
-            )
-        except Exception:
-            logger.error("Created time ms is not valid: %s", created_ms_str)
-            logger.error("Submission and public release date will not be defined")
-
-            submission_date = None
-
-        release_date = submission_date
+        submission_date, release_date = derive_massive_dates(summary)
 
         #####################################################################################
 
