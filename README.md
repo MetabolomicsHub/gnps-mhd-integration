@@ -1,4 +1,4 @@
-# MetaboLights - MHD Model Integration Framework
+# GNPS / MassIVE - MHD Model Integration Framework
 
 ## Quickstart
 
@@ -19,12 +19,14 @@ gnps-mhd-cli --version
 
 ```bash
 # Set parameter values
-# If it is private study, update MSV_SERVER_URL, MSV_REST_API_USERNAME and MSV_REST_API_PASSWORD
+# Note: credential options are accepted by `download` but are currently not used,
+# so private studies are not supported yet.
 # Files will be stored on mhd-files folder by default
 MSV_STUDY_ID=MSV000099141
+# Empty MSV_SERVER_URL defaults to https://massive.ucsd.edu in the download and convert commands
 MSV_SERVER_URL=<define it, such as https://massive.ucsd.edu, http://dev.massive.ucsd.edu:XXXX>
-MSV_REST_API_USERNAME=<define it for private studies>
-MSV_REST_API_PASSWORD=<define it for private studies>
+MSV_REST_API_USERNAME=<optional; currently not used, see note above>
+MSV_REST_API_PASSWORD=<optional; currently not used, see note above>
 MHD_API_TOKEN=<define it>
 
 
@@ -41,7 +43,7 @@ mkdir -p $MHD_INPUT_DIR
 mkdir -p $MHD_OUTPUT_DIR
 
 ################################################################
-# Download a legacy study metadata.
+# Download legacy study inputs: params, study summary and PubMed summaries.
 ################################################################
 gnps-mhd-cli download \
   --massive-server-url "$MSV_SERVER_URL" \
@@ -57,7 +59,9 @@ gnps-mhd-cli download \
 ls -al $MHD_INPUT_DIR
 
 ################################################################
-# Convert MW study metadata to MHD file
+# Convert GNPS/MassIVE study metadata to MHD file
+# Reads the downloaded inputs only. Ontology lookups may still need network
+# access unless --ontology-lookup-db-path is given.
 ################################################################
 gnps-mhd-cli convert to-mhd-legacy-file \
   --massive-study-id $MSV_STUDY_ID \
@@ -100,7 +104,7 @@ gnps-mhd-cli create announcement \
 ls -al $MHD_OUTPUT_DIR
 
 ################################################################
-# Create announcement file
+# Validate announcement file
 ################################################################
 
 gnps-mhd-cli validate announcement \
@@ -115,7 +119,7 @@ cat $MHD_OUTPUT_DIR/$MSV_STUDY_ID.announcement_errors.json
 
 ################################################################
 # After a study is public or its new revision:
-# 1- Update MW database (release date, etc.),
+# 1- Update MassIVE dataset metadata (release date, etc.),
 # 2- Re-run all previous commands
 # 3- Upload MHD and Announcement files on server
 # 4- Make announcement with the following command
@@ -171,157 +175,212 @@ uv run pre-commit
 
 ## Commandline Usage
 
-```bash
-# you can use any python version >= 3.12
-pip install gnps-mhd-integration
+Install the package (`pip install gnps-mhd-integration`) and run `gnps-mhd-cli <command> --help` for options.
+The blocks below are the actual `--help` output of each command.
 
-gnps-mhd-cli
-####################################################################
-# Usage: gnps-mhd-cli [OPTIONS] COMMAND [ARGS]...
+### `gnps-mhd-cli`
 
-#   GNPS/MassIVE - MHD Integration CLI.
+```text
+Usage: gnps-mhd-cli [OPTIONS] COMMAND [ARGS]...
 
-#   Use this cli to create MHD model file, convert MHD model file to
-#   announcement file, and fetch GNPS/MassIVE params.xml metadata file.
+  GNPS / MassIVE - MHD Integration CLI with subcommands.
 
-# Options:
-#   --version   Show the version and exit.
-#   -h, --help  Show this message and exit.
+Options:
+  --version   Show the version and exit.
+  -h, --help  Show this message and exit.
 
-# Commands:
-#   create    Create MHD model or announcement file.
-#   download  Fetch a GNPS/MassIVE study params.xml and convert it to json.
-#   validate  Validate MHD model or announcement file.
-####################################################################
+Commands:
+  client    utilities to communicate with MHD Server.
+  convert   Convert GNPS / MassIVE metadata to MHD file formats.
+  create    utilities to create and convert files (announcement file, etc.).
+  download  Download study inputs and MHD files from GNPS / MassIVE.
+  validate  utilities to validate MetabolomicsHub files.
+```
 
+### `gnps-mhd-cli download`
 
-gnps-mhd-cli create mhd
-####################################################################
-# Usage: gnps-mhd-cli create mhd [OPTIONS] MASSIVE_STUDY_ID MHD_IDENTIFIER
+```text
+Usage: gnps-mhd-cli download [OPTIONS] COMMAND [ARGS]...
 
-#   Convert a GNPS/MassIVE study to MHD model file.
+  Download study inputs and MHD files from GNPS / MassIVE.
 
-# Options:
-#   --input-file-path TEXT  Input file path of params.xml. If it is not defined,
-#                           the params.xml will be fetched from MassIVE.
-#   --output-dir TEXT       Output directory for MHD file  [default: outputs]
-#   --output-filename TEXT  MHD filename (e.g., MHD000001.mhd.json,
-#                           ST000001.mhd.json)
-#   --schema_uri TEXT       Target MHD model schema. It defines format of MHD
-#                           model structure.  [default:
-#                           https://metabolomicshub.github.io/mhd-
-#                           model/schemas/v0_1/common-data-
-#                           model-v0.1.schema.json]
-#   --profile_uri TEXT      Target MHD model profile. It is used to validate MHD
-#                           model  [default:
-#                           https://metabolomicshub.github.io/mhd-
-#                           model/schemas/v0_1/common-data-model-v0.1.legacy-
-#                           profile.json]
-#   -h, --help              Show this message and exit.
-####################################################################
+Options:
+  --username TEXT            GNPS / MassIVE REST API username. If it is not
+                             defined, MASSIVE_REST_API_USERNAME environment
+                             variable will be used.
+  --password TEXT            GNPS / MassIVE REST API password. If it is not
+                             defined, MASSIVE_REST_API_PASSWORD environment
+                             variable will be used.
+  --massive-server-url TEXT  GNPS / MassIVE server URL to use for downloads.
+                             If it is not defined, MASSIVE_REST_API_SERVER_URL
+                             environment variable will be used.
+  -h, --help                 Show this message and exit.
 
-gnps-mhd-cli create mhd MSV000099062 MSV000099062
-####################################################################
-# MSV000099062 is converted successfully. Output file: outputs/MSV000099062.mhd.json
-####################################################################
+Commands:
+  mhd-announcement-file  Download an MHD announcement file by accession.
+  mhd-converter-input    Fetch a GNPS/MassIVE study params.xml and...
+  mhd-file               Download an MHD model file by accession.
+```
 
-ls outputs
-# MSV000099062.mhd.json
+### `gnps-mhd-cli download mhd-converter-input`
 
+```text
+Usage: gnps-mhd-cli download mhd-converter-input [OPTIONS]
 
-gnps-mhd-cli download
+  Fetch a GNPS/MassIVE study params.xml and convert it to json.
 
-####################################################################
-# Usage: gnps-mhd-cli download [OPTIONS] STUDY_ID
+  Args:
+  massive_study_id (str): GNPS/MassIVE study id (e.g. MSV000099062)
 
-#   Download a GNPS/MassIVE study as json file.
+Options:
+  --massive-study-id TEXT  GNPS / MassIVE Study Id.  [required]
+  --output-dir TEXT        Output directory for GNPS/MassIVE metadata file.
+                           [default: outputs]
+  --output-filename TEXT   Metadata json file converted from GNPS/MassIVE
+                           params.xml file. Default is
+                           <massive_study_id>.params.xml.json
+  -h, --help               Show this message and exit.
+```
 
-# Options:
-#   --output-dir TEXT       Output directory for MHD file  [default: outputs]
-#   --output-filename TEXT  MHD filename (e.g., MHD000001.mhd.json,
-#                           MSV000001.mhd.json)
-#   -h, --help              Show this message and exit.
-####################################################################
+### `gnps-mhd-cli convert`
 
-gnps-mhd-cli download MSV000099062
-# MSV000099062 is downloaded
+```text
+Usage: gnps-mhd-cli convert [OPTIONS] COMMAND [ARGS]...
 
-ls outputs
-# MSV000099062.json
+  Convert GNPS / MassIVE metadata to MHD file formats.
 
+Options:
+  -h, --help  Show this message and exit.
 
-gnps-mhd-cli validate mhd MSV000099062 outputs/MSV000099062.mhd.json
-####################################################################
-# MSV000099062: outputs/MSV000099062.mhd.json MHD file validation started.
-# Used schema: https://metabolomicshub.github.io/mhd-model/schemas/v0_1/common-data-model-v0.1.schema.json
-# Validation profile: https://metabolomicshub.github.io/mhd-model/schemas/v0_1/common-data-model-v0.1.legacy-profile.json
-# MSV000099062: File 'outputs/MSV000099062.mhd.json' is validated successfully.####################################################################
+Commands:
+  to-mhd-legacy-file  Convert a study to the MHD legacy profile.
+```
 
-gnps-mhd-cli create announcement
+### `gnps-mhd-cli convert to-mhd-legacy-file`
 
-####################################################################
-# Usage: gnps-mhd-cli create announcement [OPTIONS] MHD_STUDY_ID
-#                                         MHD_MODEL_FILE_PATH
-#                                         TARGET_MHD_MODEL_FILE_URL
+```text
+Usage: gnps-mhd-cli convert to-mhd-legacy-file [OPTIONS]
 
-#   Create announcement file from MHD data model file.
+  Convert a study to the MHD legacy profile.
 
-#   Args:
+Options:
+  --massive-study-id TEXT         GNPS / MassIVE Study Id.  [required]
+  --input-dir TEXT                Input directory that contains analysis,
+                                  metabolites, and files json files.
+                                  [required]
+  --output-dir TEXT               Output directory for MHD file  [default:
+                                  outputs]
+  --output-filename TEXT          MHD filename (e.g., MHD000001.mhd.json,
+                                  MSV000001.mhd.json)
+  --ontology-lookup-db-path TEXT  Ontology lookup database path
+  --massive-server-url TEXT       MassIVE server base URL. Defaults to
+                                  https://massive.ucsd.edu if not set.
+  --log-file TEXT                 Path to write a conversion log. Defaults to
+                                  <output-dir>/conversion.log.
+  --verbose                       Write DEBUG logs and full exception
+                                  tracebacks.
+  -h, --help                      Show this message and exit.
+```
 
-#   mhd_study_id (str): MHD study identifier
+### `gnps-mhd-cli validate`
 
-#   mhd_model_file_path (str): MHD data model path
+```text
+Usage: gnps-mhd-cli validate [OPTIONS] COMMAND [ARGS]...
 
-#   target_mhd_model_file_url (str): target URL of MHD data model
+  utilities to validate MetabolomicsHub files.
 
-#   output_dir (str): Output directory of announcement file
+Options:
+  -h, --help  Show this message and exit.
 
-#   output_filename (str): Name of MHD announcement file. Default is <repository
-#   identifier>.announcement.json
+Commands:
+  announcement  Validate MHD announcement file.
+  mhd           Validate MHD model file.
+```
 
-# Options:
-#   --output-dir TEXT       Output directory for MHD file  [default: outputs]
-#   --output-filename TEXT  MHD announcement filename (e.g.,
-#                           MHD000001.announcement.json,
-#                           ST000001.announcement.json)
-#   -h, --help              Show this message and exit.
-####################################################################
+### `gnps-mhd-cli validate mhd`
 
+```text
+Usage: gnps-mhd-cli validate mhd [OPTIONS] MHD_COMMON_DATA_FILE_PATH
 
-# MHD identifier will be reserved for each private study
-# Assumption: MSV000099062.mhd.json will be accessible on
-# https://www.gnps.org/data?MHD_ID=MHD0123456789
-gnps-mhd-cli create announcement MHD0123456789  outputs/MSV000099062.mhd.json "https://www.gnps.org/data?MHD_ID=MHD0123456789"
-####################################################################
-# MSV000099062 announcement file conversion completed.
-####################################################################
+  Validate MHD model file.
 
-ls outputs
-####################################################################
-# MHD0123456789.announcement.json  MSV000099062.mhd.json
-####################################################################
+Options:
+  --mhd-id TEXT            MHD Accession of dataset.
+  --output-file-path TEXT  Validation output file path
+  -h, --help               Show this message and exit.
+```
 
-gnps-mhd-cli validate announcement
+### `gnps-mhd-cli validate announcement`
 
-####################################################################
-# Usage: gnps-mhd-cli validate announcement [OPTIONS] MHD_STUDY_ID
-#                                         ANNOUNCEMENT_FILE_PATH
-#   Validate MHD announcement file.
-#   Args:
-#   mhd_study_id (str): MHD study id
-#   announcement_file_path (str): MHD announcement file path
-#   output_path (None | str): If it is defined, validation results are saved in
-#   output file path.
+```text
+Usage: gnps-mhd-cli validate announcement [OPTIONS] ANNOUNCEMENT_FILE_PATH
 
-# Options:
-#   --output-path TEXT  Validation output file path
-#   -h, --help          Show this message and exit.
-####################################################################
+  Validate MHD announcement file.
 
-gnps-mhd-cli validate announcement MSV000099062 outputs/MSV000099062.announcement.json
+Options:
+  --mhd-id TEXT            MHD Accession of dataset.
+  --output-file-path TEXT  Validation output file path
+  -h, --help               Show this message and exit.
+```
 
-####################################################################
-# MHD0123456789: File 'outputs/MSV000099062.announcement.json' is validated successfully.
-####################################################################
+### `gnps-mhd-cli create`
 
+```text
+Usage: gnps-mhd-cli create [OPTIONS] COMMAND [ARGS]...
+
+  utilities to create and convert files (announcement file, etc.).
+
+Options:
+  -h, --help  Show this message and exit.
+
+Commands:
+  announcement  Create announcement file from MHD data model file.
+  neo4j-input   Create neo4j input file from MHD data model file.
+  sdrf          Create SDRF file from MHD data model file.
+```
+
+### `gnps-mhd-cli create announcement`
+
+```text
+Usage: gnps-mhd-cli create announcement [OPTIONS]
+
+  Create announcement file from MHD data model file.
+
+Options:
+  --output-dir TEXT               Output directory for MHD file  [default:
+                                  outputs]
+  --output-filename TEXT          MHD announcement filename (e.g.,
+                                  MHD000001.announcement.json,
+                                  ST000001.announcement.json)
+  --mhd-id TEXT                   MHD Id
+  --mhd-common-data-file-path TEXT
+                                  MHD common data filepath  [required]
+  --target-mhd-common-data-file-url TEXT
+                                  Target URL of MHD common data file. If
+                                  announcement file is shared with
+                                  MetabolomicsHub, MetabolomicsHub will check
+                                  the URL for accessibility  [required]
+  -h, --help                      Show this message and exit.
+```
+
+### `gnps-mhd-cli client`
+
+```text
+Usage: gnps-mhd-cli client [OPTIONS] COMMAND [ARGS]...
+
+  utilities to communicate with MHD Server.
+
+Options:
+  --mhd-server-url TEXT          MHD Server submission API URL. MHD_SERVER_URL
+                                 is used when omitted.
+  --mhd-server-api-version TEXT  MHD Server submission API version.
+                                 MHD_SERVER_API_VERSION is used when omitted.
+  -h, --help                     Show this message and exit.
+
+Commands:
+  announce             Send MHD announcement file to MetabolomicsHub server.
+  api-token            Create and maintain MetabolomicsHub API token.
+  fetch-mhd-accession  Returns MHD accession number for the repository...
+  key-pair             Create and validate public private RSA key pair.
+  signed-jwt           Create or view repository signed JWT token.
 ```
