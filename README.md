@@ -12,7 +12,7 @@ pip uninstall gnps-mhd-integration -y
 pip install gnps-mhd-integration
 
 gnps-mhd-cli --version
-#gnps-mhd-cli, version v0.1.2
+#gnps-mhd-cli, version v0.1.3
 ```
 
 ### Legacy study workflow (on test MHD server)
